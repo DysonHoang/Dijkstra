@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dijkstra C++ — Bài Giảng Tương Tác</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #7b8099;
+    --accent: #4f9cf9;
+    --accent2: #a78bfa;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    padding: 5rem 2rem 4rem;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(79,156,249,0.18) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 80% 60%, rgba(167,139,250,0.1) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .grid-lines {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border: 1px solid rgba(79,156,249,0.4);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(79,156,249,0.08);
+    margin-bottom: 1.5rem;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 1rem;
+    position: relative;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 540px;
+    margin: 0 auto 2.5rem;
+    font-weight: 300;
+  }
+
+  .header-meta {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .header-meta span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,15,20,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+  }
+
+  nav a {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 1rem 1.25rem;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  nav a:hover { color: var(--text); border-bottom-color: var(--border2); }
+  nav a.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── LAYOUT ── */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  section {
+    padding-top: 4rem;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+  }
+
+  h2 {
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  p { color: var(--muted); margin-bottom: 1rem; }
+  p strong { color: var(--text); font-weight: 600; }
+
+  /* ── CONCEPT CARDS ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card {
+    background: var(--surface);
+    padding: 1.5rem;
+    transition: background 0.2s;
+  }
+
+  .card:hover { background: var(--surface2); }
+
+  .card-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(79,156,249,0.12);
+    border: 1px solid rgba(79,156,249,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    margin-bottom: 1rem;
+  }
+
+  .card h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+    color: var(--text);
+  }
+
+  .card p {
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  /* ── ALGORITHM STEPS ── */
+  .algo-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    margin-bottom: 2rem;
+  }
+
+  .algo-step {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .algo-step:last-child { border-bottom: none; }
+
+  .step-num {
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+
+  .step-body h4 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+
+  .step-body p { font-size: 13px; margin: 0; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: rgba(79,156,249,0.1);
+    border: 1px solid rgba(79,156,249,0.2);
+    color: var(--accent);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  /* ── VISUALIZER ── */
+  .viz-wrapper {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .viz-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .viz-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .viz-controls { display: flex; gap: 8px; }
+
+  .btn {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn:hover { background: var(--surface2); border-color: rgba(255,255,255,0.2); }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover { opacity: 0.85; background: var(--accent); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #graph-canvas {
+    width: 100%;
+    height: 300px;
+    display: block;
+    cursor: default;
+  }
+
+  .dist-bar {
+    display: flex;
+    padding: 12px 16px;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+    background: rgba(0,0,0,0.2);
+    overflow-x: auto;
+  }
+
+  .dist-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    min-width: 54px;
+    transition: all 0.3s;
+  }
+
+  .dist-chip.settled { border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.08); }
+  .dist-chip.current { border-color: rgba(251,191,36,0.5); background: rgba(251,191,36,0.1); }
+
+  .chip-label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.1em; }
+  .chip-val { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text); }
+  .dist-chip.settled .chip-val { color: var(--green); }
+  .dist-chip.current .chip-val { color: var(--amber); }
+
+  .viz-log {
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    min-height: 42px;
+    background: rgba(0,0,0,0.3);
+    line-height: 1.5;
+  }
+
+  /* ── CODE BLOCK ── */
+  .code-wrap {
+    background: #0a0c10;
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .code-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .code-filename {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .file-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  .copy-btn {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  .code-body {
+    padding: 1.5rem;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: pre;
+    color: #c8d0e8;
+  }
+
+  .kw  { color: #c792ea; }
+  .cm  { color: #546e7a; font-style: italic; }
+  .str { color: #c3e88d; }
+  .num { color: #f78c6c; }
+  .fn  { color: #82aaff; }
+  .tp  { color: #ffcb6b; }
+  .op  { color: #89ddff; }
+  .var { color: #eeffff; }
+
+  /* ── COMPLEXITY ── */
+  .complexity-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .cx-card {
+    background: var(--surface);
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .cx-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .cx-val {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+
+  .cx-note { font-size: 12px; color: var(--muted); }
+
+  /* ── CALLOUT ── */
+  .callout {
+    display: flex;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 12px;
+    border: 1px solid rgba(248,113,113,0.25);
+    background: rgba(248,113,113,0.07);
+    margin-bottom: 2rem;
+  }
+
+  .callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+
+  .callout-body h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--red);
+    margin-bottom: 4px;
+  }
+
+  .callout-body p { font-size: 13px; margin: 0; }
+
+  .callout.tip {
+    border-color: rgba(52,211,153,0.25);
+    background: rgba(52,211,153,0.07);
+  }
+
+  .callout.tip .callout-body h4 { color: var(--green); }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 3rem 2rem;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-up { animation: fadeUp 0.5s ease both; }
+
+  section > * { animation: fadeUp 0.5s ease both; }
+  section > *:nth-child(1) { animation-delay: 0.05s; }
+  section > *:nth-child(2) { animation-delay: 0.1s; }
+  section > *:nth-child(3) { animation-delay: 0.15s; }
+  section > *:nth-child(4) { animation-delay: 0.2s; }
+
+  @media (max-width: 600px) {
+    .complexity-grid { grid-template-columns: 1fr; }
+    .card-grid { grid-template-columns: 1fr 1fr; }
+    h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-lines"></div>
+
+<header>
+  <div class="badge"><span class="dot"></span> Thuật Toán Đồ Thị</div>
+  <h1>Thuật Toán <span>Dijkstra</span><br>trong C++</h1>
+  <p class="subtitle">Tìm đường đi ngắn nhất từ một đỉnh nguồn đến tất cả đỉnh còn lại trong đồ thị có trọng số không âm.</p>
+  <div class="header-meta">
+    <span>Độ phức tạp: O((V+E) log V)</span>
+    <span>Ngôn ngữ: C++17</span>
+    <span>Cấu trúc: Priority Queue</span>
+  </div>
+</header>
+
+<nav id="main-nav">
+  <a href="#khai-niem" class="active">Khái Niệm</a>
+  <a href="#giai-thuat">Giải Thuật</a>
+  <a href="#minh-hoa">Minh Họa</a>
+  <a href="#code">Code C++</a>
+  <a href="#do-phuc-tap">Độ Phức Tạp</a>
+  <a href="#luu-y">Lưu Ý</a>
+</nav>
+
+<main>
+
+<!-- SECTION 1: KHÁI NIỆM -->
+<section id="khai-niem">
+  <div class="section-label">01 — Khái Niệm</div>
+  <h2>Dijkstra là gì?</h2>
+  <p>Được đề xuất bởi <strong>Edsger W. Dijkstra</strong> năm 1956, thuật toán này giải bài toán đường đi ngắn nhất một nguồn (<em>Single Source Shortest Path</em>) trên đồ thị có trọng số không âm.</p>
+  <p>Ý tưởng cốt lõi: luôn chọn đỉnh <strong>chưa được xử lý có khoảng cách nhỏ nhất</strong> để mở rộng tiếp theo — một chiến lược tham lam (greedy) được chứng minh là tối ưu.</p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">📍</div>
+      <h3>Đỉnh nguồn (Source)</h3>
+      <p>Điểm xuất phát. Khoảng cách đến chính nó = 0, tất cả đỉnh còn lại = ∞.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚖️</div>
+      <h3>Trọng số cạnh (Weight)</h3>
+      <p>Chi phí di chuyển giữa hai đỉnh. Bắt buộc ≥ 0 để thuật toán cho kết quả đúng.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🗂️</div>
+      <h3>Priority Queue</h3>
+      <p>Min-heap đảm bảo luôn lấy đỉnh có khoảng cách tạm thời nhỏ nhất để xử lý.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">✏️</div>
+      <h3>Relax Cạnh</h3>
+      <p>Với cạnh (u→v, w): nếu dist[u]+w &lt; dist[v] thì cập nhật dist[v] mới.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2: GIẢI THUẬT -->
+<section id="giai-thuat">
+  <div class="section-label">02 — Giải Thuật</div>
+  <h2>Các bước thực hiện</h2>
+
+  <div class="algo-steps">
+    <div class="algo-step">
+      <div class="step-num">01</div>
+      <div class="step-body">
+        <h4>Khởi tạo mảng khoảng cách</h4>
+        <p>Đặt <code>dist[src] = 0</code>, tất cả các đỉnh còn lại <code>dist[i] = INT_MAX</code> (∞). Đẩy cặp <code>{0, src}</code> vào priority queue.</p>
+      </div>
+    </div>
+    <div class="algo-step">
+      <div class="step-num">02</div>
+      <div class="step-body">
+        <h4>Lấy đỉnh tối ưu từ queue</h4>
+        <p>Pop đỉnh <code>u</code> có khoảng cách nhỏ nhất ra khỏi min-heap. Nếu khoảng cách đã lỗi thời (<code>d > dist[u]</code>), bỏ qua và lấy tiếp.</p>
+      </div>
+    </div>
+    <div class="algo-step">
+      <div class="step-num">03</div>
+      <div class="step-body">
+        <h4>Relax tất cả cạnh kề</h4>
+        <p>Duyệt từng hàng xóm <code>v</code> của <code>u</code>. Nếu <code>dist[u] + w &lt; dist[v]</code>, cập nhật <code>dist[v]</code> và đẩy <code>{dist[v], v}</code> vào queue.</p>
+      </div>
+    </div>
+    <div class="algo-step">
+      <div class="step-num">04</div>
+      <div class="step-body">
+        <h4>Lặp cho đến khi queue rỗng</h4>
+        <p>Quay lại bước 02. Khi queue rỗng, <code>dist[i]</code> chứa khoảng cách ngắn nhất từ <code>src</code> đến mọi đỉnh <code>i</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: MINH HỌA -->
+<section id="minh-hoa">
+  <div class="section-label">03 — Minh Họa Tương Tác</div>
+  <h2>Xem thuật toán hoạt động</h2>
+  <p>Nhấn <strong>Chạy</strong> để xem từng bước Dijkstra thực thi trên đồ thị mẫu với 5 đỉnh. Đỉnh nguồn là <strong>A</strong>.</p>
+
+  <div class="viz-wrapper">
+    <div class="viz-header">
+      <span class="viz-title" id="viz-status">Sẵn sàng — nhấn ▶ Chạy để bắt đầu từ đỉnh A</span>
+      <div class="viz-controls">
+        <button class="btn btn-primary" id="btn-run" onclick="startDijkstra()">▶ Chạy</button>
+        <button class="btn" onclick="resetViz()">↺ Đặt lại</button>
+      </div>
+    </div>
+    <canvas id="graph-canvas"></canvas>
+    <div class="dist-bar" id="dist-bar"></div>
+    <div class="viz-log" id="viz-log">Nhấn ▶ Chạy để bắt đầu...</div>
+  </div>
+</section>
+
+<!-- SECTION 4: CODE -->
+<section id="code">
+  <div class="section-label">04 — Code C++</div>
+  <h2>Cài đặt đầy đủ</h2>
+  <p>Code sử dụng <code>priority_queue</code> với <code>greater&lt;pii&gt;</code> để tạo min-heap. Cú pháp C++17 với structured bindings (<code>auto [d, u]</code>).</p>
+
+  <div class="code-wrap">
+    <div class="code-top">
+      <div class="code-filename"><span class="file-dot"></span> dijkstra.cpp</div>
+      <button class="copy-btn" onclick="copyCode()">Sao chép</button>
+    </div>
+    <div class="code-body" id="code-body"><span class="cm">// ─────────────────────────────────────────────────
+// Dijkstra — Đường đi ngắn nhất (Single Source)
+// Độ phức tạp: O((V + E) log V)
+// Yêu cầu: trọng số cạnh ≥ 0
+// ─────────────────────────────────────────────────</span>
+<span class="kw">#include</span> <span class="str">&lt;bits/stdc++.h&gt;</span>
+<span class="kw">using namespace</span> <span class="var">std</span>;
+
+<span class="cm">// pii = pair&lt;int, int&gt; = {khoảng_cách, đỉnh}</span>
+<span class="kw">typedef</span> pair<span class="op">&lt;</span><span class="tp">int</span>, <span class="tp">int</span><span class="op">&gt;</span> <span class="tp">pii</span>;
+
+<span class="cm">// adj[u] = danh sách {trọng_số, đỉnh_kề}</span>
+vector<span class="op">&lt;</span><span class="tp">int</span><span class="op">&gt;</span> <span class="fn">dijkstra</span>(
+    <span class="tp">int</span> <span class="var">src</span>, <span class="tp">int</span> <span class="var">n</span>,
+    vector<span class="op">&lt;</span>vector<span class="op">&lt;</span><span class="tp">pii</span><span class="op">&gt;&gt;&amp;</span> <span class="var">adj</span>)
+{
+    <span class="cm">// Bước 1: Khởi tạo dist[] = ∞ cho tất cả đỉnh</span>
+    vector<span class="op">&lt;</span><span class="tp">int</span><span class="op">&gt;</span> <span class="var">dist</span>(<span class="var">n</span>, INT_MAX);
+    <span class="var">dist</span>[<span class="var">src</span>] <span class="op">=</span> <span class="num">0</span>;
+
+    <span class="cm">// Min-heap: luôn lấy đỉnh có khoảng cách nhỏ nhất</span>
+    priority_queue<span class="op">&lt;</span><span class="tp">pii</span>,
+        vector<span class="op">&lt;</span><span class="tp">pii</span><span class="op">&gt;</span>,
+        greater<span class="op">&lt;</span><span class="tp">pii</span><span class="op">&gt;&gt;</span> <span class="var">pq</span>;
+    <span class="var">pq</span>.<span class="fn">push</span>({<span class="num">0</span>, <span class="var">src</span>});
+
+    <span class="kw">while</span> (!<span class="var">pq</span>.<span class="fn">empty</span>()) {
+        <span class="cm">// Bước 2: Lấy đỉnh u có dist nhỏ nhất</span>
+        <span class="kw">auto</span> [<span class="var">d</span>, <span class="var">u</span>] <span class="op">=</span> <span class="var">pq</span>.<span class="fn">top</span>();
+        <span class="var">pq</span>.<span class="fn">pop</span>();
+
+        <span class="cm">// Bỏ qua nếu entry đã lỗi thời</span>
+        <span class="kw">if</span> (<span class="var">d</span> <span class="op">&gt;</span> <span class="var">dist</span>[<span class="var">u</span>]) <span class="kw">continue</span>;
+
+        <span class="cm">// Bước 3: Relax tất cả cạnh kề của u</span>
+        <span class="kw">for</span> (<span class="kw">auto</span> [<span class="var">w</span>, <span class="var">v</span>] : <span class="var">adj</span>[<span class="var">u</span>]) {
+            <span class="kw">if</span> (<span class="var">dist</span>[<span class="var">u</span>] <span class="op">+</span> <span class="var">w</span> <span class="op">&lt;</span> <span class="var">dist</span>[<span class="var">v</span>]) {
+                <span class="var">dist</span>[<span class="var">v</span>] <span class="op">=</span> <span class="var">dist</span>[<span class="var">u</span>] <span class="op">+</span> <span class="var">w</span>;
+                <span class="var">pq</span>.<span class="fn">push</span>({<span class="var">dist</span>[<span class="var">v</span>], <span class="var">v</span>});
+            }
+        }
+    }
+    <span class="kw">return</span> <span class="var">dist</span>; <span class="cm">// dist[i] = khoảng cách ngắn nhất từ src → i</span>
+}
+
+<span class="cm">// ─── Main: Ví dụ sử dụng ───────────────────────</span>
+<span class="tp">int</span> <span class="fn">main</span>() {
+    ios_base::<span class="fn">sync_with_stdio</span>(<span class="kw">false</span>);
+    cin.<span class="fn">tie</span>(<span class="kw">nullptr</span>);
+
+    <span class="tp">int</span> <span class="var">n</span> <span class="op">=</span> <span class="num">5</span>; <span class="cm">// 5 đỉnh: 0, 1, 2, 3, 4</span>
+    vector<span class="op">&lt;</span>vector<span class="op">&lt;</span><span class="tp">pii</span><span class="op">&gt;&gt;</span> <span class="var">adj</span>(<span class="var">n</span>);
+
+    <span class="cm">// Helper: thêm cạnh vô hướng có trọng số</span>
+    <span class="kw">auto</span> <span class="fn">addEdge</span> <span class="op">=</span> [<span class="op">&amp;</span>](<span class="tp">int</span> <span class="var">u</span>, <span class="tp">int</span> <span class="var">v</span>, <span class="tp">int</span> <span class="var">w</span>) {
+        <span class="var">adj</span>[<span class="var">u</span>].<span class="fn">push_back</span>({<span class="var">w</span>, <span class="var">v</span>});
+        <span class="var">adj</span>[<span class="var">v</span>].<span class="fn">push_back</span>({<span class="var">w</span>, <span class="var">u</span>}); <span class="cm">// bỏ dòng này nếu có hướng</span>
+    };
+
+    <span class="fn">addEdge</span>(<span class="num">0</span>, <span class="num">1</span>, <span class="num">4</span>);  <span class="fn">addEdge</span>(<span class="num">0</span>, <span class="num">2</span>, <span class="num">1</span>);
+    <span class="fn">addEdge</span>(<span class="num">2</span>, <span class="num">1</span>, <span class="num">2</span>);  <span class="fn">addEdge</span>(<span class="num">1</span>, <span class="num">3</span>, <span class="num">1</span>);
+    <span class="fn">addEdge</span>(<span class="num">2</span>, <span class="num">4</span>, <span class="num">5</span>);  <span class="fn">addEdge</span>(<span class="num">3</span>, <span class="num">4</span>, <span class="num">3</span>);
+    <span class="fn">addEdge</span>(<span class="num">0</span>, <span class="num">4</span>, <span class="num">10</span>);
+
+    vector<span class="op">&lt;</span><span class="tp">int</span><span class="op">&gt;</span> <span class="var">dist</span> <span class="op">=</span> <span class="fn">dijkstra</span>(<span class="num">0</span>, <span class="var">n</span>, <span class="var">adj</span>);
+
+    cout <span class="op">&lt;&lt;</span> <span class="str">"Khoảng cách ngắn nhất từ đỉnh 0:\n"</span>;
+    <span class="kw">for</span> (<span class="tp">int</span> <span class="var">i</span> <span class="op">=</span> <span class="num">0</span>; <span class="var">i</span> <span class="op">&lt;</span> <span class="var">n</span>; <span class="var">i</span><span class="op">++</span>)
+        cout <span class="op">&lt;&lt;</span> <span class="str">"  Đỉnh "</span> <span class="op">&lt;&lt;</span> <span class="var">i</span>
+             <span class="op">&lt;&lt;</span> <span class="str">": "</span> <span class="op">&lt;&lt;</span> <span class="var">dist</span>[<span class="var">i</span>] <span class="op">&lt;&lt;</span> <span class="str">"\n"</span>;
+
+    <span class="cm">// Output mong đợi:
+    //   Đỉnh 0: 0
+    //   Đỉnh 1: 3   (0→2→1)
+    //   Đỉnh 2: 1   (0→2)
+    //   Đỉnh 3: 4   (0→2→1→3)
+    //   Đỉnh 4: 6   (0→2→1→3→4)</span>
+    <span class="kw">return</span> <span class="num">0</span>;
+}</div>
+  </div>
+</section>
+
+<!-- SECTION 5: ĐỘ PHỨC TẠP -->
+<section id="do-phuc-tap">
+  <div class="section-label">05 — Độ Phức Tạp</div>
+  <h2>Phân tích hiệu suất</h2>
+
+  <div class="complexity-grid">
+    <div class="cx-card">
+      <div class="cx-label">Thời gian</div>
+      <div class="cx-val">O((V+E) log V)</div>
+      <div class="cx-note">Với binary heap (priority_queue)</div>
+    </div>
+    <div class="cx-card">
+      <div class="cx-label">Không gian</div>
+      <div class="cx-val">O(V + E)</div>
+      <div class="cx-note">Lưu adjacency list + dist[]</div>
+    </div>
+    <div class="cx-card">
+      <div class="cx-label">Tối ưu hơn</div>
+      <div class="cx-val">O(E + V log V)</div>
+      <div class="cx-note">Dùng Fibonacci heap</div>
+    </div>
+  </div>
+
+  <p>Với <code>priority_queue</code> tiêu chuẩn của C++ STL, mỗi thao tác push/pop tốn <code>O(log V)</code>. Trong trường hợp xấu nhất ta push <code>O(E)</code> lần nên tổng thời gian là <code>O(E log V)</code>.</p>
+  <p>Nếu đồ thị dày (<strong>dense graph</strong>, E ≈ V²), có thể dùng Dijkstra với mảng thông thường <code>O(V²)</code> thay vì heap để tránh overhead.</p>
+</section>
+
+<!-- SECTION 6: LƯU Ý -->
+<section id="luu-y">
+  <div class="section-label">06 — Lưu Ý Quan Trọng</div>
+  <h2>Những điều cần nhớ</h2>
+
+  <div class="callout">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <h4>Không hoạt động với cạnh âm</h4>
+      <p>Nếu đồ thị có cạnh trọng số âm, Dijkstra sẽ cho kết quả sai. Dùng <strong>Bellman-Ford</strong> hoặc <strong>SPFA</strong> thay thế.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <h4>Kiểm tra INT_MAX trước khi cộng</h4>
+      <p>Khi tính <code>dist[u] + w</code>, nếu <code>dist[u] = INT_MAX</code> thì phép cộng gây <strong>integer overflow</strong>. Dùng <code>long long</code> hoặc kiểm tra trước khi cộng.</p>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <h4>Khôi phục đường đi cụ thể</h4>
+      <p>Để lấy lại đường đi (không chỉ khoảng cách), thêm mảng <code>prev[]</code>: khi relax cạnh u→v, đặt <code>prev[v] = u</code>. Sau đó trace từ đích về nguồn.</p>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <h4>Khi nào dùng Dijkstra vs BFS?</h4>
+      <p>Nếu tất cả cạnh có trọng số bằng nhau (= 1), BFS là đủ và nhanh hơn <code>O(V+E)</code>. Dijkstra phát huy khi trọng số khác nhau.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Bài giảng thuật toán Dijkstra C++ &mdash; Minh họa tương tác bằng Canvas API
+</footer>
+
+<script>
+// ─── GRAPH DATA ───────────────────────────────────
+const NODES = [
+  { id: 'A', x: 120, y: 150 },
+  { id: 'B', x: 290, y:  70 },
+  { id: 'C', x: 290, y: 230 },
+  { id: 'D', x: 460, y:  90 },
+  { id: 'E', x: 460, y: 220 },
+];
+
+const EDGES = [
+  { u: 0, v: 1, w: 4 },
+  { u: 0, v: 2, w: 1 },
+  { u: 2, v: 1, w: 2 },
+  { u: 1, v: 3, w: 1 },
+  { u: 2, v: 4, w: 5 },
+  { u: 3, v: 4, w: 3 },
+  { u: 0, v: 4, w: 10 },
+];
+
+// ─── STATE ────────────────────────────────────────
+let nodeState = {};
+let edgeState = {};
+let animSteps = [];
+let stepIdx = 0;
+let animTimer = null;
+let distArr = [];
+
+// ─── RESET ────────────────────────────────────────
+function resetViz() {
+  clearTimeout(animTimer);
+  animSteps = []; stepIdx = 0; distArr = [];
+  nodeState = {}; edgeState = {};
+  document.getElementById('viz-status').textContent = 'Sẵn sàng — nhấn ▶ Chạy để bắt đầu từ đỉnh A';
+  document.getElementById('viz-log').textContent = 'Nhấn ▶ Chạy để bắt đầu...';
+  document.getElementById('btn-run').disabled = false;
+  renderDistBar([]);
+  drawGraph();
+}
+
+// ─── BUILD STEPS ──────────────────────────────────
+function buildSteps() {
+  const n = NODES.length;
+  const d = Array(n).fill(Infinity);
+  d[0] = 0;
+  distArr = [...d];
+
+  animSteps.push({ type:'init', dist:[...d], log:'🚀 Khởi tạo: dist[A]=0, tất cả còn lại=∞. Đẩy (0, A) vào min-heap.', current:-1 });
+
+  const pq = [[0, 0]];
+  const visited = Array(n).fill(false);
+
+  while (pq.length > 0) {
+    pq.sort((a,b) => a[0]-b[0]);
+    const [dd, u] = pq.shift();
+    if (dd > d[u] || visited[u]) continue;
+    visited[u] = true;
+
+    animSteps.push({ type:'visit', node:u, dist:[...d], log:`📌 Pop đỉnh ${NODES[u].id} (dist=${d[u]}). Bắt đầu relax các cạnh kề...`, current:u });
+
+    for (const edge of EDGES) {
+      let a = edge.u, b = edge.v, w = edge.w;
+      let neighbor = -1;
+      if (a === u) neighbor = b;
+      else if (b === u) neighbor = a;
+      else continue;
+
+      const nd = d[u] + w;
+      const key = `${Math.min(a,b)}-${Math.max(a,b)}`;
+
+      if (nd < d[neighbor]) {
+        d[neighbor] = nd;
+        pq.push([nd, neighbor]);
+        animSteps.push({ type:'relax', from:u, to:neighbor, edgeKey:key, dist:[...d],
+          log:`  ✏️  Relax ${NODES[u].id}→${NODES[neighbor].id} (w=${w}): dist[${NODES[neighbor].id}] cập nhật = ${nd}`, current:u });
+      } else {
+        animSteps.push({ type:'skip', from:u, to:neighbor, edgeKey:key, dist:[...d],
+          log:`  ↩  Bỏ qua ${NODES[u].id}→${NODES[neighbor].id}: ${d[u]}+${w}=${nd} ≥ dist[${NODES[neighbor].id}]=${d[neighbor]}`, current:u });
+      }
+    }
+  }
+
+  animSteps.push({ type:'done', dist:[...d], log:`✅ Hoàn tất! Khoảng cách tối ưu từ A: B=${d[1]}, C=${d[2]}, D=${d[3]}, E=${d[4]}`, current:-1 });
+}
+
+// ─── RUN STEPS ────────────────────────────────────
+function startDijkstra() {
+  resetViz();
+  document.getElementById('btn-run').disabled = true;
+  buildSteps();
+  renderDistBar(animSteps[0].dist);
+  drawGraph();
+  setTimeout(runNextStep, 400);
+}
+
+function runNextStep() {
+  if (stepIdx >= animSteps.length) return;
+  const step = animSteps[stepIdx++];
+
+  distArr = step.dist;
+  document.getElementById('viz-log').textContent = step.log;
+
+  if (step.type === 'visit') {
+    // Settle previous current
+    for (let k in nodeState) if (nodeState[k]==='current') nodeState[k]='settled';
+    nodeState[step.node] = 'current';
+  } else if (step.type === 'relax') {
+    nodeState[step.to] = 'updated';
+    edgeState[step.edgeKey] = 'relaxed';
+  } else if (step.type === 'done') {
+    NODES.forEach((_,i) => nodeState[i] = 'settled');
+    document.getElementById('viz-status').textContent = '✅ Hoàn thành — thuật toán kết thúc!';
+  }
+
+  renderDistBar(distArr);
+  drawGraph(step.current);
+
+  if (step.type !== 'done') {
+    const delay = step.type === 'visit' ? 1000 : 700;
+    animTimer = setTimeout(runNextStep, delay);
+  }
+}
+
+// ─── RENDER DIST BAR ──────────────────────────────
+function renderDistBar(d) {
+  const bar = document.getElementById('dist-bar');
+  bar.innerHTML = NODES.map((node, i) => {
+    const val = (!d || d[i] === undefined || d[i] === Infinity) ? '∞' : d[i];
+    const state = nodeState[i] || '';
+    return `<div class="dist-chip ${state}">
+      <span class="chip-label">${node.id}</span>
+      <span class="chip-val">${val}</span>
+    </div>`;
+  }).join('');
+}
+
+// ─── DRAW GRAPH ───────────────────────────────────
+function drawGraph(currentNode=-1) {
+  const canvas = document.getElementById('graph-canvas');
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const scaleX = W / 600, scaleY = H / 300;
+  const px = x => x * scaleX;
+  const py = y => y * scaleY;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Edges
+  for (const edge of EDGES) {
+    const a = NODES[edge.u], b = NODES[edge.v];
+    const key = `${Math.min(edge.u,edge.v)}-${Math.max(edge.u,edge.v)}`;
+    const relaxed = edgeState[key] === 'relaxed';
+
+    ctx.beginPath();
+    ctx.moveTo(px(a.x), py(a.y));
+    ctx.lineTo(px(b.x), py(b.y));
+    ctx.strokeStyle = relaxed ? '#34d399' : 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = relaxed ? 2.5 * Math.min(scaleX, scaleY) : 1.2 * Math.min(scaleX, scaleY);
+    ctx.globalAlpha = relaxed ? 1 : 0.6;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Weight label
+    const mx = (px(a.x)+px(b.x))/2, my = (py(a.y)+py(b.y))/2;
+    // perpendicular offset
+    const dx = px(b.x)-px(a.x), dy = py(b.y)-py(a.y);
+    const len = Math.sqrt(dx*dx+dy*dy);
+    const ox = -dy/len*10, oy = dx/len*10;
+
+    ctx.fillStyle = relaxed ? '#34d399' : 'rgba(255,255,255,0.4)';
+    ctx.font = `${relaxed?600:400} ${Math.round(11*Math.min(scaleX,scaleY)*1.5)}px IBM Plex Mono, monospace`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(edge.w, mx+ox, my+oy);
+  }
+
+  // Nodes
+  for (let i=0; i<NODES.length; i++) {
+    const node = NODES[i];
+    const state = nodeState[i] || '';
+    const x = px(node.x), y = py(node.y);
+    const r = 22 * Math.min(scaleX, scaleY);
+
+    let fill, strokeColor, strokeW, textColor;
+    if (state === 'settled') {
+      fill = '#4f9cf9'; strokeColor = '#7ab8fb'; strokeW = 2; textColor = '#fff';
+    } else if (state === 'current') {
+      fill = '#fbbf24'; strokeColor = '#fde68a'; strokeW = 2.5; textColor = '#1a1200';
+    } else if (state === 'updated') {
+      fill = '#34d399'; strokeColor = '#6ee7b7'; strokeW = 2; textColor = '#003020';
+    } else {
+      fill = '#1c2030'; strokeColor = 'rgba(255,255,255,0.2)'; strokeW = 1; textColor = '#8899bb';
+    }
+
+    // Glow for current
+    if (state === 'current') {
+      ctx.beginPath();
+      ctx.arc(x, y, r+8, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(251,191,36,0.15)';
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI*2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = strokeW;
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = textColor;
+    ctx.font = `700 ${Math.round(13*Math.min(scaleX,scaleY)*1.5)}px Sora, sans-serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(node.id, x, y);
+
+    // Distance below node
+    if (distArr.length > i && distArr[i] !== undefined) {
+      const val = distArr[i] === Infinity ? '∞' : distArr[i];
+      ctx.fillStyle = state==='current' ? '#fbbf24' : state==='settled' ? '#4f9cf9' : 'rgba(255,255,255,0.3)';
+      ctx.font = `600 ${Math.round(10*Math.min(scaleX,scaleY)*1.5)}px IBM Plex Mono, monospace`;
+      ctx.fillText(val, x, y + r + 12*Math.min(scaleX,scaleY));
+    }
+  }
+}
+
+// ─── COPY CODE ────────────────────────────────────
+function copyCode() {
+  const text = `#include <bits/stdc++.h>
+using namespace std;
+
+typedef pair<int,int> pii;
+
+vector<int> dijkstra(int src, int n, vector<vector<pii>>& adj) {
+    vector<int> dist(n, INT_MAX);
+    dist[src] = 0;
+    priority_queue<pii, vector<pii>, greater<pii>> pq;
+    pq.push({0, src});
+    while (!pq.empty()) {
+        auto [d, u] = pq.top(); pq.pop();
+        if (d > dist[u]) continue;
+        for (auto [w, v] : adj[u]) {
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+    return dist;
+}
+
+int main() {
+    int n = 5;
+    vector<vector<pii>> adj(n);
+    auto addEdge = [&](int u, int v, int w) {
+        adj[u].push_back({w, v});
+        adj[v].push_back({w, u});
+    };
+    addEdge(0,1,4); addEdge(0,2,1);
+    addEdge(2,1,2); addEdge(1,3,1);
+    addEdge(2,4,5); addEdge(3,4,3);
+    addEdge(0,4,10);
+    vector<int> dist = dijkstra(0, n, adj);
+    for (int i = 0; i < n; i++)
+        cout << "Dinh " << i << ": " << dist[i] << "\\n";
+    return 0;
+}`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ Đã sao chép';
+    setTimeout(() => btn.textContent = 'Sao chép', 2000);
+  });
+}
+
+// ─── NAV HIGHLIGHT ────────────────────────────────
+function updateNav() {
+  const sections = document.querySelectorAll('section');
+  const links = document.querySelectorAll('nav a');
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 80) current = s.id;
+  });
+  links.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#'+current);
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────
+window.addEventListener('load', () => {
+  drawGraph();
+  renderDistBar([]);
+});
+window.addEventListener('resize', () => drawGraph());
+window.addEventListener('scroll', updateNav, { passive: true });
+</script>
+</body>
+</html>
